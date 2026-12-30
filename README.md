@@ -4,4 +4,4 @@
 
 - الصفحات: `index.html` و`services.html` و`experience.html` و`articles.html` و`articles/` و`card.html`
 - التنسيق والحركة: `assets/site/`
-- الموقع: https://orabi6.github.io/Ammar_alorabi/
+- الموقع: https://ammaradv.com/
