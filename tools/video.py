@@ -7,7 +7,7 @@ spec.json: قائمة مشاهد بالترتيب، كل مشهد يبدأ عن�
 from تقبل رقم الكلمة أو أول كلمات الجملة كما نطقت ("متجر عطور"). شاشات إضافية، و w فيها كلمة يظهر عندها العنصر:
   rows: {"rows":[["صرف الإعلان","30,654","w"],...]} ، ticks: {"items":[["هدف المبيعات","w"],...]} ، num: {"big":"30,654","sub":"ريال"}
   vs: {"opts":[["ناس تشوف","w"],["ناس تشتري","w"]]} ، bars: {"bars":[["تكلفة الطلب",100],["ربحك",60]]}
-  photo: {"kind":"plain|grid|hand|use|close|window"} ، orders ، chat مع {"msgs":[["me","نص","w"],["you","نص","w"]]} ، shop مع {"btn":"ترويج"}
+  photo: {"kind":"plain|grid|hand|use|close|window|ramadan"} ، orders ، chat مع {"msgs":[["me","نص","w"],["you","نص","w"]]} ، shop مع {"btn":"ترويج"}
   note: سطر صغير للمصدر تحت الشاشة.
 """
 import glob,html,json,os,subprocess,sys,tempfile
@@ -54,6 +54,7 @@ def svg(k):
     'hand':f'<rect width="400" height="480" fill="#e6dbbd"/><path d="M400 250 L300 215 Q250 200 215 232 L190 262 L230 400 L400 430z" fill="#b98c62"/><g transform="translate(20 90)">{MUG}</g>'+''.join(f'<rect x="{128+i*4}" y="{186+i*38}" width="150" height="32" rx="16" fill="#cfa277"/>' for i in range(4)),
     'use':f'<rect width="400" height="480" fill="#dcc99c"/><rect y="330" width="400" height="150" fill="#8a6a35"/><g transform="translate(40 90)">{MUG}</g><path d="M130 120q-20-26 0-50t0-50M185 120q-20-26 0-50t0-50" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><rect x="300" y="290" width="80" height="44" rx="6" fill="#f5f1e6"/>',
     'close':f'<rect width="400" height="480" fill="#a8843f"/><g stroke="#c8a45c" stroke-width="9">'+''.join(f'<path d="M0 {i*30}h400"/>' for i in range(17))+'</g><circle cx="210" cy="230" r="120" fill="#dcc99c" stroke="#14130f" stroke-width="14"/><g stroke="#a8843f" stroke-width="12"><path d="M130 190h160M116 230h188M130 270h160"/></g><path d="M296 318l74 84" stroke="#14130f" stroke-width="26" stroke-linecap="round"/>',
+    'ramadan':'<rect width="400" height="480" fill="#2b2618"/><circle cx="235" cy="160" r="92" fill="#dcc99c"/><circle cx="272" cy="136" r="80" fill="#2b2618"/><g fill="#dcc99c"><circle cx="90" cy="90" r="6"/><circle cx="330" cy="70" r="5"/><circle cx="120" cy="230" r="5"/><circle cx="345" cy="250" r="6"/></g><path d="M130 0v285" stroke="#c8a45c" stroke-width="5"/><path d="M98 318l32-34 32 34z" fill="#c8a45c"/><rect x="92" y="318" width="76" height="96" rx="10" fill="#f5e3ae" stroke="#c8a45c" stroke-width="9"/><path d="M130 318v96M92 366h76" stroke="#c8a45c" stroke-width="6"/><path d="M84 414h92l-12 22H96z" fill="#c8a45c"/>',
     'window':f'<rect width="400" height="480" fill="#e6dbbd"/><rect x="40" y="30" width="190" height="230" fill="#fff" stroke="#8a6a35" stroke-width="12"/><path d="M135 30v230M40 145h190" stroke="#8a6a35" stroke-width="10"/><path d="M230 60L400 330V480H150L60 260z" fill="#fff" opacity=".45"/><rect y="390" width="400" height="90" fill="#8a6a35"/><g transform="translate(70 190) scale(.84)">{MUG}</g>'}[k]
     return f'<svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice">{g}</svg>'
 NP={'rows','ticks','num','vs','bars','list'}
