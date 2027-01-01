@@ -8,7 +8,8 @@ from تقبل رقم الكلمة أو أول كلمات الجملة كما ن�
   rows: {"rows":[["صرف الإعلان","30,654","w"],...]} ، ticks: {"items":[["هدف المبيعات","w"],...]} ، num: {"big":"30,654","sub":"ريال"}
   vs: {"opts":[["ناس تشوف","w"],["ناس تشتري","w"]]} ، bars: {"bars":[["تكلفة الطلب",100],["ربحك",60]]}
   photo: {"kind":"plain|grid|hand|use|close|window|ramadan"} ، orders ، chat مع {"msgs":[["me","نص","w"],["you","نص","w"]]} ، shop مع {"btn":"ترويج"}
-  cta: خاتمة التواصل (واتساب والموقع)، تنضاف بروحها مع --cta DIR فيه voice.mp3 و words.json لجملة الختام.
+  cta: خاتمة التواصل (واتساب والموقع)، تنضاف بروحها مع --cta DIR فيه voice.mp3 و words.json لجملة الختام، و title.txt اختياري لعنوان الختام (للصالونات: كلّميني، وأساعدك).
+  me: صورة عمار {"img":"ammar.webp","zoom":1.0} ، rev: تقييم حقيقي {"card":"ملف","zoomed":"ملف"} (اسم العميل مغبّش قبل) ، stars: {"big":"4.95","sub":"..."} ، logos: {"logos":[["snap.webp","كلمة الظهور","الاسم"],...]}
   note: سطر صغير للمصدر تحت الشاشة.
 """
 import glob,html,json,os,subprocess,sys,tempfile
@@ -22,7 +23,7 @@ if '--cta' in sys.argv:  # يلصق جملة الختام بعد التعليق
     L=lambda f:float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f]))
     d0=L(audio)+gap; mix=os.path.join(tempfile.mkdtemp(),'mix.wav')
     subprocess.run(['ffmpeg','-y','-loglevel','error','-i',audio,'-i',C+'/voice.mp3','-filter_complex',f'[0:a]aresample=44100,apad=pad_dur={gap}[a];[1:a]aresample=44100[b];[a][b]concat=n=2:v=0:a=1',mix],check=True)
-    spec.append({'from':len(words),'title':'كلّمني، وأساعدك','screen':'cta'})
+    spec.append({'from':len(words),'title':open(C+'/title.txt').read().strip() if os.path.exists(C+'/title.txt') else 'كلّمني، وأساعدك','screen':'cta'})
     words+=[{'text':w['text'],'start':w['start']+d0,'end':w['end']+d0} for w in json.load(open(C+'/words.json'))]; audio=mix
 dur=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',audio]))
 END=dur+1.2; FPS=30
@@ -65,7 +66,8 @@ def svg(k):
     'ramadan':'<rect width="400" height="480" fill="#2b2618"/><circle cx="235" cy="160" r="92" fill="#dcc99c"/><circle cx="272" cy="136" r="80" fill="#2b2618"/><g fill="#dcc99c"><circle cx="90" cy="90" r="6"/><circle cx="330" cy="70" r="5"/><circle cx="120" cy="230" r="5"/><circle cx="345" cy="250" r="6"/></g><path d="M130 0v285" stroke="#c8a45c" stroke-width="5"/><path d="M98 318l32-34 32 34z" fill="#c8a45c"/><rect x="92" y="318" width="76" height="96" rx="10" fill="#f5e3ae" stroke="#c8a45c" stroke-width="9"/><path d="M130 318v96M92 366h76" stroke="#c8a45c" stroke-width="6"/><path d="M84 414h92l-12 22H96z" fill="#c8a45c"/>',
     'window':f'<rect width="400" height="480" fill="#e6dbbd"/><rect x="40" y="30" width="190" height="230" fill="#fff" stroke="#8a6a35" stroke-width="12"/><path d="M135 30v230M40 145h190" stroke="#8a6a35" stroke-width="10"/><path d="M230 60L400 330V480H150L60 260z" fill="#fff" opacity=".45"/><rect y="390" width="400" height="90" fill="#8a6a35"/><g transform="translate(70 190) scale(.84)">{MUG}</g>'}[k]
     return f'<svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice">{g}</svg>'
-NP={'cta','rows','ticks','num','vs','bars','list'}
+STAR='''<svg class=sr viewBox="0 0 24 24"><path d="M12 2l3 6.700 7.200.8-5.400 4.900 1.500 7.200L12 18l-6.300 3.600 1.500-7.200L1.800 9.500 9 8.700z"/></svg>'''
+NP={'me','rev','stars','logos','cta','rows','ticks','num','vs','bars','list'}
 steps=[s for s in spec if s.get('n')]
 def scene(i,s):
     if s['screen']=='list':
@@ -73,6 +75,10 @@ def scene(i,s):
     elif s['screen']=='rows': body='<div class=rows>'+''.join(f'<div class=st data-w={wt(s,(x+[None])[2])}><span>{e(x[0])}</span><strong>{e(x[1])}</strong></div>' for x in s['rows'])+'</div>'
     elif s['screen']=='ticks': body='<ol>'+''.join(f'<li class=st data-w={wt(s,(x+[None])[1])}><em>✓</em>{e(x[0])}</li>' for x in s['items'])+'</ol>'
     elif s['screen']=='cta': body='<div class=cta><div class=st data-w=-1><svg viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg><p>واتساب<b dir=ltr>0502209062</b></p></div><div class=st data-w=-1><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm7 9h-3a15 15 0 0 0-1.300-5.500A8 8 0 0 1 19 11zM12 4c.9 1.200 1.800 3.500 2 7h-4c.2-3.500 1.100-5.800 2-7zM9.300 5.500A15 15 0 0 0 8 11H5a8 8 0 0 1 4.300-5.500zM5 13h3a15 15 0 0 0 1.300 5.500A8 8 0 0 1 5 13zm7 7c-.9-1.200-1.800-3.500-2-7h4c-.2 3.500-1.100 5.800-2 7zm2.700-1.500A15 15 0 0 0 16 13h3a8 8 0 0 1-4.300 5.500z"/></svg><p>موقعي<b dir=ltr>ammaradv.com</b></p></div></div>'
+    elif s['screen']=='me': body=f'<div class=me1><img data-z="{s.get("zoom",1)}" data-oy="{s.get("oy",18)}" src="{A+s["img"]}"></div>'
+    elif s['screen']=='rev': body=f'<div class=rev><img class=rc src="file://{os.path.abspath(s["card"])}"><div class="rz st" data-w={wt(s,s.get("w"))}><img src="file://{os.path.abspath(s["zoomed"])}"></div><div class=srs>{STAR*5}</div></div>'
+    elif s['screen']=='stars': body=f'<div class="num sn"><div class=srs>{STAR*5}</div><strong class=st data-w=-1 dir=ltr>{e(s["big"])}</strong><span>{e(s["sub"])}</span></div>'
+    elif s['screen']=='logos': body='<div class="lg'+(' wide' if s.get('wide') else '')+'">'+''.join(f'<div class=st data-w={wt(s,(x+[None])[1])}><img src="{A+x[0]}">{"<b>"+e(x[2])+"</b>" if len(x)>2 else ""}</div>' for x in s['logos'])+'</div>'
     elif s['screen']=='num': body=f'<div class=num><strong class=st data-w=-1 dir=ltr>{e(s["big"])}</strong><span>{e(s["sub"])}</span></div>'
     elif s['screen']=='vs': body='<div class=vs>'+''.join(f'<div class=op data-w={wt(s,(x+[None])[1])}>{e(x[0])}</div>' for x in s['opts'])+'</div>'
     elif s['screen']=='bars': body='<div class=bars>'+''.join(f'<div><i data-h={h}></i><b>{e(t)}</b></div>' for t,h in s['bars'])+'</div>'
@@ -110,6 +116,9 @@ ol{{list-style:none;padding:0;position:absolute;top:610px;right:90px;left:90px;d
 .bars{{position:absolute;top:600px;right:150px;left:150px;height:780px;display:grid;grid-template-columns:1fr 1fr;gap:110px}}.bars div{{display:flex;flex-direction:column;justify-content:flex-end;text-align:center;gap:24px}}.bars i{{background:#4a4534;border-radius:26px 26px 0 0}}.bars div:first-child i{{background:#c8a45c}}.bars b{{font:700 50px/1.3 Taj;height:130px}}.msg.st{{font-size:48px;max-width:94%;padding:30px 34px}}
 .ph{{position:absolute;inset:0;background:#f5f1e6}}.ph>svg{{width:100%;height:100%}}.gr{{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;height:100%}}.gr svg{{width:100%;height:100%;border-radius:24px}}
 .ord{{display:flex;align-items:center;gap:24px;background:#fff;border-radius:26px;padding:26px;font:700 40px Taj}}.ord em{{width:64px;height:64px;border-radius:18px;background:#c8a45c}}
+.me1{{position:absolute;top:570px;right:190px;left:190px;height:850px;border-radius:64px;overflow:hidden;box-shadow:0 0 0 5px #c8a45c}}.me1 img{{width:100%;height:100%;object-fit:cover;object-position:50% 20%}}
+.rev{{position:absolute;top:600px;right:60px;left:60px}}.rev img{{display:block;width:100%}}.rc{{border-radius:30px}}.rz{{margin-top:44px;border:5px solid #c8a45c;border-radius:30px;overflow:hidden;background:#313131}}.srs{{display:flex;justify-content:center;gap:30px;margin-top:64px;direction:rtl}}.sr{{width:120px;fill:#c8a45c}}.sn .srs{{margin:-60px 0 40px}}
+.lg{{position:absolute;top:620px;right:90px;left:90px;display:grid;grid-template-columns:1fr 1fr;gap:36px}}.lg div{{height:330px;border-radius:44px;background:#f5f1e6;display:flex;align-items:center;justify-content:center;overflow:hidden}}.lg{{top:600px}}.lg div{{height:390px;background:#211f18}}.lg img{{width:100%;height:100%;object-fit:cover;object-position:50% 20%}}.lg div{{position:relative}}.lg b{{position:absolute;bottom:22px;right:22px;background:#14130f;color:#f5f1e6;border-radius:20px;padding:10px 26px 4px;font:700 42px/1.4 Taj}}.lg.wide{{grid-template-columns:1fr}}
 .cta{{position:absolute;top:640px;right:90px;left:90px;display:grid;gap:44px}}.cta>div{{display:flex;align-items:center;gap:44px;background:#c8a45c;color:#14130f;border-radius:44px;padding:52px 56px}}.cta>div+div{{background:#211f18;color:#f5f1e6}}.cta svg{{width:130px;flex:none;fill:currentColor}}.cta p{{font:700 46px/1.4 Taj}}.cta b{{display:block;font:700 92px/1.25 Messiri}}
 .foot{{position:absolute;top:1590px;right:0;left:0;text-align:center;font:700 34px Taj;color:#b9ae94;letter-spacing:0}}
 .note{{position:absolute;top:1385px;right:90px;left:90px;text-align:center;font:400 32px Taj;color:#a79f8b}}
@@ -127,6 +136,9 @@ const p=el.querySelector('.phone');if(p){{p.style.transform=same?'':`translateY(
 const r=el.querySelector('.ring'),b=el.querySelector('.tap'),k=(t-s.at-.75)/.55;if(b){{const d=cl(k)*(1-cl(k));b.style.transform=`scale(${{1-.22*d}})`;r.style.opacity=k>0&&k<1?1-k:0;r.style.transform=`scale(${{.5+2.2*out(k)}})`}}else r.style.opacity=0;
 el.querySelectorAll('.msg:not(.st)').forEach((m,j)=>{{const q=out((t-s.at-.3-j*.95)/.35);m.style.opacity=q;m.style.transform=`translateY(${{(1-q)*24}}px)`}})}}
 el.querySelectorAll('.st').forEach((m,j)=>{{const w=+m.dataset.w,q=(first&&w<=.1)?1:out((t-(w>=0?w-.1:s.at+.15+j*.12))/.4);m.style.opacity=q;m.style.transform=`translateX(${{(1-q)*50}}px)`}});
+el.querySelectorAll('.sr').forEach((m,j)=>{{const q=out((t-s.at-.35-j*.14)/.4);m.style.opacity=q;m.style.transform=`scale(${{.3+.7*q}}) rotate(${{(1-q)*-40}}deg)`}});
+el.querySelectorAll('.me1 img').forEach(m=>{{m.style.transformOrigin='50% '+m.dataset.oy+'%';m.style.transform=`scale(${{+m.dataset.z*(1+.03*(t-s.at))}})`}});
+el.querySelectorAll('.rc').forEach(m=>{{m.style.transform=`translateY(${{(1-a)*90}}px) rotate(${{(1-a)*-3}}deg)`}});
 el.querySelectorAll('.op').forEach(m=>{{const w=+m.dataset.w,o=w>=0&&t>=w-.1;m.style.background=o?'#c8a45c':'';m.style.color=o?'#14130f':'';m.style.borderColor=o?'#c8a45c':''}});
 el.querySelectorAll('.bars i').forEach(m=>m.style.height=out((t-s.at-.2)/.8)*m.dataset.h*.62+'%');
 el.querySelectorAll('li:not(.st)').forEach((m,j)=>{{const q=out((t-s.at-.15-j*.12)/.4);m.style.opacity=q;m.style.transform=`translateX(${{(1-q)*60}}px)`}})}});
