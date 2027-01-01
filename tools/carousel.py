@@ -20,7 +20,7 @@ def page(i,s,n):
 h1{{font:700 {96 if first else 92}px/1.35 Messiri;text-wrap:balance;position:relative}}p{{margin-top:26px;color:{"#c9c2b0" if dark else "#5b5545"}}}
 .n{{font:700 250px/1.05 Messiri;color:#7d5f22;margin-bottom:30px}}.sw{{margin-top:24px;font:700 46px Taj;color:#c8a45c}}
 footer{{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font:700 38px Taj}}</style>
-{pic}{num}<h1>{e(s["title"])}</h1><p>{e(s.get("body",""))}</p>{sw}<footer>{sig}<span dir=ltr>@ammar.adv6</span></footer></html>'''
+{pic}{num}<h1>{e(s["title"])}</h1><p>{e(s.get("body",""))}</p>{sw}<footer>{sig}<span dir=ltr style="text-align:right;line-height:1.35">@ammar.adv6<br><small style="font-size:28px;opacity:.75">ammaradv.com | 0502209062</small></span></footer></html>'''
 with sync_playwright() as p:
     x=glob.glob('/opt/pw-browsers/chromium-*/chrome-linux*/chrome')
     b=p.chromium.launch(**({'executable_path':x[0]} if x else {})); g=b.new_page(viewport={'width':1080,'height':1350})

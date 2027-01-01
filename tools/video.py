@@ -8,6 +8,7 @@ from تقبل رقم الكلمة أو أول كلمات الجملة كما ن�
   rows: {"rows":[["صرف الإعلان","30,654","w"],...]} ، ticks: {"items":[["هدف المبيعات","w"],...]} ، num: {"big":"30,654","sub":"ريال"}
   vs: {"opts":[["ناس تشوف","w"],["ناس تشتري","w"]]} ، bars: {"bars":[["تكلفة الطلب",100],["ربحك",60]]}
   photo: {"kind":"plain|grid|hand|use|close|window|ramadan"} ، orders ، chat مع {"msgs":[["me","نص","w"],["you","نص","w"]]} ، shop مع {"btn":"ترويج"}
+  cta: خاتمة التواصل (واتساب والموقع)، تنضاف بروحها مع --cta DIR فيه voice.mp3 و words.json لجملة الختام.
   note: سطر صغير للمصدر تحت الشاشة.
 """
 import glob,html,json,os,subprocess,sys,tempfile
@@ -16,6 +17,13 @@ R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A='file://'+R+'/a
 css=open(R+'/assets/site/site.css').read().split('/* Ammar')[0].replace('url(fonts/','url('+A+'fonts/')
 spec=json.load(open(sys.argv[1])); words=json.load(open(sys.argv[2])); audio,out=sys.argv[3],sys.argv[4]
 shots=sys.argv[sys.argv.index('--shots')+1] if '--shots' in sys.argv else None
+if '--cta' in sys.argv:  # يلصق جملة الختام بعد التعليق
+    C=sys.argv[sys.argv.index('--cta')+1]; gap=.45
+    L=lambda f:float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f]))
+    d0=L(audio)+gap; mix=os.path.join(tempfile.mkdtemp(),'mix.wav')
+    subprocess.run(['ffmpeg','-y','-loglevel','error','-i',audio,'-i',C+'/voice.mp3','-filter_complex',f'[0:a]aresample=44100,apad=pad_dur={gap}[a];[1:a]aresample=44100[b];[a][b]concat=n=2:v=0:a=1',mix],check=True)
+    spec.append({'from':len(words),'title':'كلّمني، وأساعدك','screen':'cta'})
+    words+=[{'text':w['text'],'start':w['start']+d0,'end':w['end']+d0} for w in json.load(open(C+'/words.json'))]; audio=mix
 dur=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',audio]))
 END=dur+1.2; FPS=30
 _n=lambda x:x.strip('.،؟!:؛')
@@ -57,13 +65,14 @@ def svg(k):
     'ramadan':'<rect width="400" height="480" fill="#2b2618"/><circle cx="235" cy="160" r="92" fill="#dcc99c"/><circle cx="272" cy="136" r="80" fill="#2b2618"/><g fill="#dcc99c"><circle cx="90" cy="90" r="6"/><circle cx="330" cy="70" r="5"/><circle cx="120" cy="230" r="5"/><circle cx="345" cy="250" r="6"/></g><path d="M130 0v285" stroke="#c8a45c" stroke-width="5"/><path d="M98 318l32-34 32 34z" fill="#c8a45c"/><rect x="92" y="318" width="76" height="96" rx="10" fill="#f5e3ae" stroke="#c8a45c" stroke-width="9"/><path d="M130 318v96M92 366h76" stroke="#c8a45c" stroke-width="6"/><path d="M84 414h92l-12 22H96z" fill="#c8a45c"/>',
     'window':f'<rect width="400" height="480" fill="#e6dbbd"/><rect x="40" y="30" width="190" height="230" fill="#fff" stroke="#8a6a35" stroke-width="12"/><path d="M135 30v230M40 145h190" stroke="#8a6a35" stroke-width="10"/><path d="M230 60L400 330V480H150L60 260z" fill="#fff" opacity=".45"/><rect y="390" width="400" height="90" fill="#8a6a35"/><g transform="translate(70 190) scale(.84)">{MUG}</g>'}[k]
     return f'<svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice">{g}</svg>'
-NP={'rows','ticks','num','vs','bars','list'}
+NP={'cta','rows','ticks','num','vs','bars','list'}
 steps=[s for s in spec if s.get('n')]
 def scene(i,s):
     if s['screen']=='list':
         body='<ol>'+''.join(f'<li><em>✓</em>{e(x["title"])}</li>' for x in steps if not x.get('sub'))+'</ol>'
     elif s['screen']=='rows': body='<div class=rows>'+''.join(f'<div class=st data-w={wt(s,(x+[None])[2])}><span>{e(x[0])}</span><strong>{e(x[1])}</strong></div>' for x in s['rows'])+'</div>'
     elif s['screen']=='ticks': body='<ol>'+''.join(f'<li class=st data-w={wt(s,(x+[None])[1])}><em>✓</em>{e(x[0])}</li>' for x in s['items'])+'</ol>'
+    elif s['screen']=='cta': body='<div class=cta><div class=st data-w=-1><svg viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg><p>واتساب<b dir=ltr>0502209062</b></p></div><div class=st data-w=-1><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm7 9h-3a15 15 0 0 0-1.300-5.500A8 8 0 0 1 19 11zM12 4c.9 1.200 1.800 3.500 2 7h-4c.2-3.500 1.100-5.800 2-7zM9.300 5.500A15 15 0 0 0 8 11H5a8 8 0 0 1 4.300-5.500zM5 13h3a15 15 0 0 0 1.300 5.500A8 8 0 0 1 5 13zm7 7c-.9-1.200-1.800-3.500-2-7h4c-.2 3.500-1.100 5.800-2 7zm2.700-1.500A15 15 0 0 0 16 13h3a8 8 0 0 1-4.300 5.500z"/></svg><p>موقعي<b dir=ltr>ammaradv.com</b></p></div></div>'
     elif s['screen']=='num': body=f'<div class=num><strong class=st data-w=-1 dir=ltr>{e(s["big"])}</strong><span>{e(s["sub"])}</span></div>'
     elif s['screen']=='vs': body='<div class=vs>'+''.join(f'<div class=op data-w={wt(s,(x+[None])[1])}>{e(x[0])}</div>' for x in s['opts'])+'</div>'
     elif s['screen']=='bars': body='<div class=bars>'+''.join(f'<div><i data-h={h}></i><b>{e(t)}</b></div>' for t,h in s['bars'])+'</div>'
@@ -101,10 +110,12 @@ ol{{list-style:none;padding:0;position:absolute;top:610px;right:90px;left:90px;d
 .bars{{position:absolute;top:600px;right:150px;left:150px;height:780px;display:grid;grid-template-columns:1fr 1fr;gap:110px}}.bars div{{display:flex;flex-direction:column;justify-content:flex-end;text-align:center;gap:24px}}.bars i{{background:#4a4534;border-radius:26px 26px 0 0}}.bars div:first-child i{{background:#c8a45c}}.bars b{{font:700 50px/1.3 Taj;height:130px}}.msg.st{{font-size:48px;max-width:94%;padding:30px 34px}}
 .ph{{position:absolute;inset:0;background:#f5f1e6}}.ph>svg{{width:100%;height:100%}}.gr{{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;height:100%}}.gr svg{{width:100%;height:100%;border-radius:24px}}
 .ord{{display:flex;align-items:center;gap:24px;background:#fff;border-radius:26px;padding:26px;font:700 40px Taj}}.ord em{{width:64px;height:64px;border-radius:18px;background:#c8a45c}}
+.cta{{position:absolute;top:640px;right:90px;left:90px;display:grid;gap:44px}}.cta>div{{display:flex;align-items:center;gap:44px;background:#c8a45c;color:#14130f;border-radius:44px;padding:52px 56px}}.cta>div+div{{background:#211f18;color:#f5f1e6}}.cta svg{{width:130px;flex:none;fill:currentColor}}.cta p{{font:700 46px/1.4 Taj}}.cta b{{display:block;font:700 92px/1.25 Messiri}}
+.foot{{position:absolute;top:1590px;right:0;left:0;text-align:center;font:700 34px Taj;color:#b9ae94;letter-spacing:0}}
 .note{{position:absolute;top:1385px;right:90px;left:90px;text-align:center;font:400 32px Taj;color:#a79f8b}}
 .cap{{position:absolute;top:1450px;right:100px;left:100px;height:110px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 56px/1.35 Taj}}
 </style><div class=top><img src="{A}signature.webp"><span dir=ltr>@ammar.adv6</span></div><div class=prog><i></i></div>
-{''.join(scene(i,s) for i,s in enumerate(spec))}<div class=cap></div>
+{''.join(scene(i,s) for i,s in enumerate(spec))}<div class=cap></div><div class=foot dir=ltr>ammaradv.com &nbsp;|&nbsp; 0502209062</div>
 <script>const S={json.dumps(spec,ensure_ascii=False)},C={json.dumps(caps,ensure_ascii=False)},END={END};
 const cl=x=>Math.min(1,Math.max(0,x)),out=x=>1-Math.pow(1-cl(x),4),inn=x=>Math.pow(cl(x),4);
 const E=[...document.querySelectorAll('section')],cap=document.querySelector('.cap'),pg=document.querySelector('.prog i');
