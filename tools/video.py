@@ -4,6 +4,11 @@ words.json: قائمة [{"text":"قبل","start":0.0,"end":0.24}, ...] كما ي
 spec.json: قائمة مشاهد بالترتيب، كل مشهد يبدأ عند أول كلمة من جملته:
   {"from": رقم الكلمة (من صفر), "title":"...", "screen":"shop|pay|call|chat|mail|lost|list", "n": رقم الخطوة اختياري}
 المشهد الأخير list: عنوان الختام مع قائمة الفحص كاملة.
+from تقبل رقم الكلمة أو أول كلمات الجملة كما نطقت ("متجر عطور"). شاشات إضافية، و w فيها كلمة يظهر عندها العنصر:
+  rows: {"rows":[["صرف الإعلان","30,654","w"],...]} ، ticks: {"items":[["هدف المبيعات","w"],...]} ، num: {"big":"30,654","sub":"ريال"}
+  vs: {"opts":[["ناس تشوف","w"],["ناس تشتري","w"]]} ، bars: {"bars":[["تكلفة الطلب",100],["ربحك",60]]}
+  photo: {"kind":"plain|grid|hand|use|close|window"} ، orders ، chat مع {"msgs":[["me","نص","w"],["you","نص","w"]]} ، shop مع {"btn":"ترويج"}
+  note: سطر صغير للمصدر تحت الشاشة.
 """
 import glob,html,json,os,subprocess,sys,tempfile
 from playwright.sync_api import sync_playwright
@@ -13,6 +18,17 @@ spec=json.load(open(sys.argv[1])); words=json.load(open(sys.argv[2])); audio,out
 shots=sys.argv[sys.argv.index('--shots')+1] if '--shots' in sys.argv else None
 dur=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',audio]))
 END=dur+1.2; FPS=30
+_n=lambda x:x.strip('.،؟!:؛')
+def find(ph,a):
+    q=[_n(x) for x in ph.split()]
+    for i in range(a,len(words)):
+        if [_n(w['text']) for w in words[i:i+len(q)]]==q: return i
+    sys.exit('ما لقيت: '+ph)
+_c=0
+for s in spec:
+    if isinstance(s['from'],str): s['from']=find(s['from'],_c)
+    _c=s['from']
+def wt(s,w): return words[find(w,s['from'])]['start'] if w else -1
 for s in spec: s['at']=0 if s is spec[0] else max(0,words[s['from']]['start']-.12)
 for a,b in zip(spec,spec[1:]+[{'at':END+9}]): a['to']=b['at']
 # كلمات الشاشة: مجموعات قصيرة تنتهي عند علامة وقف أو 4 كلمات
@@ -32,13 +48,35 @@ SC={
 'mail':'<div class=bar></div><div class=field></div><i class=l style="width:88%"></i><i class=l style="width:70%"></i><i class=l style="width:80%"></i><div class="btn tap">أرسل البريد</div>',
 'lost':'<div class=bar></div><div class=pic></div><b class=gone>طلع بدون ما يطلب</b>',
 }
+MUG='<path d="M70 60h150v150a34 34 0 0 1-34 34h-82a34 34 0 0 1-34-34z" fill="#c8a45c"/><path d="M220 92h22a36 36 0 0 1 36 36v20a36 36 0 0 1-36 36h-22" fill="none" stroke="#c8a45c" stroke-width="20"/><path d="M70 60h150v22H70z" fill="#a8843f"/>'
+def svg(k):
+    g={'plain':f'<rect width="400" height="480" fill="#fff"/><g transform="translate(40 90)">{MUG}</g>',
+    'hand':f'<rect width="400" height="480" fill="#e6dbbd"/><path d="M400 250 L300 215 Q250 200 215 232 L190 262 L230 400 L400 430z" fill="#b98c62"/><g transform="translate(20 90)">{MUG}</g>'+''.join(f'<rect x="{128+i*4}" y="{186+i*38}" width="150" height="32" rx="16" fill="#cfa277"/>' for i in range(4)),
+    'use':f'<rect width="400" height="480" fill="#dcc99c"/><rect y="330" width="400" height="150" fill="#8a6a35"/><g transform="translate(40 90)">{MUG}</g><path d="M130 120q-20-26 0-50t0-50M185 120q-20-26 0-50t0-50" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><rect x="300" y="290" width="80" height="44" rx="6" fill="#f5f1e6"/>',
+    'close':f'<rect width="400" height="480" fill="#a8843f"/><g stroke="#c8a45c" stroke-width="9">'+''.join(f'<path d="M0 {i*30}h400"/>' for i in range(17))+'</g><circle cx="210" cy="230" r="120" fill="#dcc99c" stroke="#14130f" stroke-width="14"/><g stroke="#a8843f" stroke-width="12"><path d="M130 190h160M116 230h188M130 270h160"/></g><path d="M296 318l74 84" stroke="#14130f" stroke-width="26" stroke-linecap="round"/>',
+    'window':f'<rect width="400" height="480" fill="#e6dbbd"/><rect x="40" y="30" width="190" height="230" fill="#fff" stroke="#8a6a35" stroke-width="12"/><path d="M135 30v230M40 145h190" stroke="#8a6a35" stroke-width="10"/><path d="M230 60L400 330V480H150L60 260z" fill="#fff" opacity=".45"/><rect y="390" width="400" height="90" fill="#8a6a35"/><g transform="translate(70 190) scale(.84)">{MUG}</g>'}[k]
+    return f'<svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice">{g}</svg>'
+NP={'rows','ticks','num','vs','bars','list'}
 steps=[s for s in spec if s.get('n')]
 def scene(i,s):
     if s['screen']=='list':
         body='<ol>'+''.join(f'<li><em>✓</em>{e(x["title"])}</li>' for x in steps if not x.get('sub'))+'</ol>'
+    elif s['screen']=='rows': body='<div class=rows>'+''.join(f'<div class=st data-w={wt(s,(x+[None])[2])}><span>{e(x[0])}</span><strong>{e(x[1])}</strong></div>' for x in s['rows'])+'</div>'
+    elif s['screen']=='ticks': body='<ol>'+''.join(f'<li class=st data-w={wt(s,(x+[None])[1])}><em>✓</em>{e(x[0])}</li>' for x in s['items'])+'</ol>'
+    elif s['screen']=='num': body=f'<div class=num><strong class=st data-w=-1 dir=ltr>{e(s["big"])}</strong><span>{e(s["sub"])}</span></div>'
+    elif s['screen']=='vs': body='<div class=vs>'+''.join(f'<div class=op data-w={wt(s,(x+[None])[1])}>{e(x[0])}</div>' for x in s['opts'])+'</div>'
+    elif s['screen']=='bars': body='<div class=bars>'+''.join(f'<div><i data-h={h}></i><b>{e(t)}</b></div>' for t,h in s['bars'])+'</div>'
+    elif s['screen'] in('photo','orders','chat','shop') and (s['screen'] in('photo','orders') or s.get('msgs') or s.get('btn')):
+        k=s['screen']
+        if k=='photo': inn='<div class=ph>'+(f'<div class=gr>{svg("plain")*4}</div>' if s['kind']=='grid' else svg(s['kind']))+'</div>'
+        elif k=='orders': inn='<div class=bar></div>'+''.join(f'<div class="ord st" data-w=-1><em></em><span>طلب جديد</span></div>' for _ in range(4))
+        elif k=='chat': inn='<div class=bar></div>'+''.join(f'<p class="msg st {m[0]}" data-w={wt(s,(m+[None])[2])}>{e(m[1])}</p>' for m in s['msgs'])
+        else: inn=SC['shop'].replace('اطلب الآن',e(s['btn']))
+        body=f'<div class=phone><div class=scr>{inn}<span class=ring></span></div></div>'
     else: body=f'<div class=phone><div class=scr>{SC[s["screen"]]}<span class=ring></span></div></div>'
     n=f'<div class=n>{s["n"]}</div>' if s.get('n') else ''
-    return f'<section data-i={i} class="{s["screen"]}"><div class=head>{n}<h1>{e(s["title"])}</h1></div>{body}</section>'
+    nt=f'<div class=note>{e(s["note"])}</div>' if s.get('note') else ''
+    return f'<section data-i={i}><div class=head>{n}<h1>{e(s["title"])}</h1></div>{body}{nt}</section>'
 page=f'''<html dir=rtl lang=ar><meta charset=utf-8><style>{css}
 *{{box-sizing:border-box;margin:0}}body{{width:1080px;height:1920px;background:#14130f;color:#f5f1e6;overflow:hidden;position:relative;font:400 44px/1.5 Taj}}
 .top{{position:absolute;top:120px;right:90px;left:90px;display:flex;justify-content:space-between;align-items:center;font:700 34px Taj;color:#c9c2b0}}.top img{{height:84px}}
@@ -56,22 +94,32 @@ section{{position:absolute;inset:0;opacity:0}}
 .gone{{margin:auto 0;color:#7d5f22;font-size:50px!important;line-height:1.4!important}}
 .ring{{position:absolute;bottom:92px;left:50%;width:120px;height:120px;margin:0 0 -60px -60px;border-radius:50%;border:8px solid #c8a45c;opacity:0}}
 ol{{list-style:none;padding:0;position:absolute;top:610px;right:90px;left:90px;display:grid;gap:30px}}li{{display:flex;align-items:center;gap:34px;background:#211f18;border-radius:30px;padding:34px 40px;font:700 56px/1.3 Taj}}li em{{font:700 60px/1 Taj;color:#c8a45c}}
+.rows{{position:absolute;top:620px;right:90px;left:90px;display:grid;gap:30px}}.rows div{{display:flex;justify-content:space-between;align-items:center;background:#211f18;border-radius:30px;padding:34px 44px;font:700 54px/1.3 Taj}}.rows strong{{font:700 60px/1.2 Messiri;color:#c8a45c}}
+.num{{position:absolute;top:720px;right:60px;left:60px;text-align:center}}.num strong{{display:block;font:700 250px/1.15 Messiri;color:#c8a45c}}.num span{{font:700 64px Taj}}
+.vs{{position:absolute;top:660px;right:90px;left:90px;display:grid;grid-template-columns:1fr 1fr;gap:36px}}.op{{height:520px;border-radius:44px;background:#211f18;border:6px solid #3a362a;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;font:700 72px/1.35 Messiri}}
+.bars{{position:absolute;top:600px;right:150px;left:150px;height:780px;display:grid;grid-template-columns:1fr 1fr;gap:110px}}.bars div{{display:flex;flex-direction:column;justify-content:flex-end;text-align:center;gap:24px}}.bars i{{background:#4a4534;border-radius:26px 26px 0 0}}.bars div:first-child i{{background:#c8a45c}}.bars b{{font:700 50px/1.3 Taj;height:130px}}.msg.st{{font-size:48px;max-width:94%;padding:30px 34px}}
+.ph{{position:absolute;inset:0;background:#f5f1e6}}.ph>svg{{width:100%;height:100%}}.gr{{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;height:100%}}.gr svg{{width:100%;height:100%;border-radius:24px}}
+.ord{{display:flex;align-items:center;gap:24px;background:#fff;border-radius:26px;padding:26px;font:700 40px Taj}}.ord em{{width:64px;height:64px;border-radius:18px;background:#c8a45c}}
+.note{{position:absolute;top:1385px;right:90px;left:90px;text-align:center;font:400 32px Taj;color:#a79f8b}}
 .cap{{position:absolute;top:1450px;right:100px;left:100px;height:110px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 56px/1.35 Taj}}
 </style><div class=top><img src="{A}signature.webp"><span dir=ltr>@ammar.adv6</span></div><div class=prog><i></i></div>
 {''.join(scene(i,s) for i,s in enumerate(spec))}<div class=cap></div>
 <script>const S={json.dumps(spec,ensure_ascii=False)},C={json.dumps(caps,ensure_ascii=False)},END={END};
 const cl=x=>Math.min(1,Math.max(0,x)),out=x=>1-Math.pow(1-cl(x),4),inn=x=>Math.pow(cl(x),4);
 const E=[...document.querySelectorAll('section')],cap=document.querySelector('.cap'),pg=document.querySelector('.prog i');
-window.seek=t=>{{pg.style.width=cl(t/END)*100+'%';
+const NP={json.dumps(sorted(NP))};window.seek=t=>{{pg.style.width=cl(t/END)*100+'%';
 E.forEach((el,i)=>{{const s=S[i],first=i===0,a=first?1:out((t-s.at)/.4),z=inn((t-s.to+.2)/.2),on=t>=s.at-.001&&t<s.to;el.style.opacity=on?a*(1-z):0;if(!on)return;
-const prev=S[i-1],same=prev&&prev.screen!=='list'&&s.screen!=='list';
+const prev=S[i-1],same=prev&&!NP.includes(prev.screen)&&!NP.includes(s.screen);
 el.querySelector('.head').style.transform=`translateX(${{(1-a)*60}}px)`;
 const p=el.querySelector('.phone');if(p){{p.style.transform=same?'':`translateY(${{first?0:(1-a)*70}}px)`;
 const r=el.querySelector('.ring'),b=el.querySelector('.tap'),k=(t-s.at-.75)/.55;if(b){{const d=cl(k)*(1-cl(k));b.style.transform=`scale(${{1-.22*d}})`;r.style.opacity=k>0&&k<1?1-k:0;r.style.transform=`scale(${{.5+2.2*out(k)}})`}}else r.style.opacity=0;
-el.querySelectorAll('.msg').forEach((m,j)=>{{const q=out((t-s.at-.3-j*.95)/.35);m.style.opacity=q;m.style.transform=`translateY(${{(1-q)*24}}px)`}})}}
-el.querySelectorAll('li').forEach((m,j)=>{{const q=out((t-s.at-.15-j*.12)/.4);m.style.opacity=q;m.style.transform=`translateX(${{(1-q)*60}}px)`}})}});
+el.querySelectorAll('.msg:not(.st)').forEach((m,j)=>{{const q=out((t-s.at-.3-j*.95)/.35);m.style.opacity=q;m.style.transform=`translateY(${{(1-q)*24}}px)`}})}}
+el.querySelectorAll('.st').forEach((m,j)=>{{const w=+m.dataset.w,q=(first&&w<=.1)?1:out((t-(w>=0?w-.1:s.at+.15+j*.12))/.4);m.style.opacity=q;m.style.transform=`translateX(${{(1-q)*50}}px)`}});
+el.querySelectorAll('.op').forEach(m=>{{const w=+m.dataset.w,o=w>=0&&t>=w-.1;m.style.background=o?'#c8a45c':'';m.style.color=o?'#14130f':'';m.style.borderColor=o?'#c8a45c':''}});
+el.querySelectorAll('.bars i').forEach(m=>m.style.height=out((t-s.at-.2)/.8)*m.dataset.h*.62+'%');
+el.querySelectorAll('li:not(.st)').forEach((m,j)=>{{const q=out((t-s.at-.15-j*.12)/.4);m.style.opacity=q;m.style.transform=`translateX(${{(1-q)*60}}px)`}})}});
 const last=S[S.length-1],c=C.filter(c=>c.a-.05<=t).pop();cap.textContent=c?c.t:'';}};
-window.check=()=>{{const bad=[];document.querySelectorAll('.head').forEach(h=>{{const r=h.querySelector('h1').getBoundingClientRect();if(r.height>250)bad.push(h.innerText)}});C.forEach(c=>{{cap.textContent=c.t;if(cap.scrollHeight>165||cap.scrollWidth>890)bad.push(c.t)}});return bad}};</script></html>'''
+window.check=()=>{{const bad=[];document.querySelectorAll('.head').forEach(h=>{{const r=h.querySelector('h1').getBoundingClientRect();if(r.height>250)bad.push(h.innerText)}});document.querySelectorAll('.rows,.num,.vs,ol').forEach(h=>{{if(h.scrollWidth>h.clientWidth+1||h.getBoundingClientRect().bottom>1430)bad.push(h.innerText)}});C.forEach(c=>{{cap.textContent=c.t;if(cap.scrollHeight>165||cap.scrollWidth>890)bad.push(c.t)}});return bad}};</script></html>'''
 tmp=tempfile.mkdtemp(); f=os.path.join(tmp,'v.html'); open(f,'w').write(page)
 with sync_playwright() as p:
     x=glob.glob('/opt/pw-browsers/chromium-*/chrome-linux*/chrome')
@@ -81,7 +129,7 @@ with sync_playwright() as p:
     if shots:
         os.makedirs(shots,exist_ok=True)
         for i,s in enumerate(spec):
-            g.evaluate(f"seek({min(s['at']+1.1,s['to']-.25)})"); g.screenshot(path=f'{shots}/{i}.png')
+            g.evaluate(f"seek({min(s['to']-.25,END-.1)})"); g.screenshot(path=f'{shots}/{i}.png')
         sys.exit()
     ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','image2pipe','-framerate',str(FPS),'-c:v','mjpeg','-i','-','-i',audio,'-map','0:v','-map','1:a','-af',f'loudnorm=I=-14:TP=-1.5:LRA=11,apad=pad_dur=2','-t',str(END),'-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart',out],stdin=subprocess.PIPE)
     for i in range(int(END*FPS)):
