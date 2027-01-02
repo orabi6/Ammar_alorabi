@@ -10,6 +10,9 @@ from تقبل رقم الكلمة أو أول كلمات الجملة كما ن�
   photo: {"kind":"plain|grid|hand|use|close|window|ramadan"} ، orders ، chat مع {"msgs":[["me","نص","w"],["you","نص","w"]]} ، shop مع {"btn":"ترويج"}
   cta: خاتمة التواصل (واتساب والموقع)، تنضاف بروحها مع --cta DIR فيه voice.mp3 و words.json لجملة الختام، و title.txt اختياري لعنوان الختام (للصالونات: كلّميني، وأساعدك).
   me: صورة عمار {"img":"ammar.webp","zoom":1.0} ، rev: تقييم حقيقي {"card":"ملف","zoomed":"ملف"} (اسم العميل مغبّش قبل) ، stars: {"big":"4.95","sub":"..."} ، logos: {"logos":[["snap.webp","كلمة الظهور","الاسم"],...]}
+  coins: عملة إعلان تتحول لعملات مبيعات {"v":3.8,"sub":"ريال مبيعات"} ، chart: خط يطلع {"a":3.8,"b":9.3,"la":"نوفمبر","lb":"ديسمبر"}
+  live: طلبات تنزل على الجوال والعدادات تزيد {"rows":[["الطلبات","162","w"],["المبيعات","41,694","w"]]}
+  كل رقم في num و rows و bars و stars و live يعدّ من الصفر لحاله. nocount:true يوقف العدّ للمشهد.
   note: سطر صغير للمصدر تحت الشاشة.
 """
 import glob,html,json,os,subprocess,sys,tempfile
@@ -67,7 +70,7 @@ def svg(k):
     'window':f'<rect width="400" height="480" fill="#e6dbbd"/><rect x="40" y="30" width="190" height="230" fill="#fff" stroke="#8a6a35" stroke-width="12"/><path d="M135 30v230M40 145h190" stroke="#8a6a35" stroke-width="10"/><path d="M230 60L400 330V480H150L60 260z" fill="#fff" opacity=".45"/><rect y="390" width="400" height="90" fill="#8a6a35"/><g transform="translate(70 190) scale(.84)">{MUG}</g>'}[k]
     return f'<svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice">{g}</svg>'
 STAR='''<svg class=sr viewBox="0 0 24 24"><path d="M12 2l3 6.700 7.200.8-5.400 4.900 1.500 7.200L12 18l-6.300 3.600 1.500-7.200L1.800 9.500 9 8.700z"/></svg>'''
-NP={'me','rev','stars','logos','cta','rows','ticks','num','vs','bars','list'}
+NP={'coins','chart','live','me','rev','stars','logos','cta','rows','ticks','num','vs','bars','list'}
 steps=[s for s in spec if s.get('n')]
 def scene(i,s):
     if s['screen']=='list':
@@ -79,6 +82,13 @@ def scene(i,s):
     elif s['screen']=='rev': body=f'<div class=rev><img class=rc src="file://{os.path.abspath(s["card"])}"><div class="rz st" data-w={wt(s,s.get("w"))}><img src="file://{os.path.abspath(s["zoomed"])}"></div><div class=srs>{STAR*5}</div></div>'
     elif s['screen']=='stars': body=f'<div class="num sn"><div class=srs>{STAR*5}</div><strong class=st data-w=-1 dir=ltr>{e(s["big"])}</strong><span>{e(s["sub"])}</span></div>'
     elif s['screen']=='logos': body='<div class="lg'+(' wide' if s.get('wide') else '')+'">'+''.join(f'<div class=st data-w={wt(s,(x+[None])[1])}><img src="{A+x[0]}">{"<b>"+e(x[2])+"</b>" if len(x)>2 else ""}</div>' for x in s['logos'])+'</div>'
+    elif s['screen']=='coins':
+        n=-(-int(float(s['v'])*100)//100); v=float(s['v'])
+        body=f'<div class="coins{" sm" if v>5 else ""}"><div class="c1"><i class=co style="--d:0">ريال</i><p>ريال إعلان</p></div><div class=ar>↓</div><div class=cs>'+''.join(f'<i class="co ck" data-j={j} data-f={min(1,v-j):.2f}>ريال</i>' for j in range(int(v)+(v%1>0)))+f'</div><div class=cv><strong class=ct>{s["v"]}</strong><span>{e(s["sub"])}</span></div></div>'
+    elif s['screen']=='chart':
+        body=f'<div class=chart><svg viewBox="0 0 900 640"><g stroke="#2f2c22" stroke-width="3"><path d="M40 140H860M40 300H860M40 460H860"/></g><path d="M40 600H860" stroke="#4a4534" stroke-width="5"/><path class=ar2 d="M90 {600-s["a"]*50} C330 {600-s["a"]*50+10} 430 {600-s["a"]*46-40} 560 {600-(s["a"]+s["b"])*25} S740 {600-s["b"]*50} 810 {600-s["b"]*50} V600 H90Z" fill="#c8a45c" opacity=".14"/><path class=ln d="M90 {600-s["a"]*50} C330 {600-s["a"]*50+10} 430 {600-s["a"]*46-40} 560 {600-(s["a"]+s["b"])*25} S740 {600-s["b"]*50} 810 {600-s["b"]*50}" fill="none" stroke="#c8a45c" stroke-width="14" stroke-linecap="round"/><circle class=dt r="22" fill="#f5f1e6" stroke="#c8a45c" stroke-width="10"/></svg><b class=bub data-a={s["a"]} data-b={s["b"]}></b><div class=ax><span>{e(s["lb"])}</span><span>{e(s["la"])}</span></div></div>'
+    elif s['screen']=='live':
+        body='<div class=live><div class="phone lp"><div class=scr><div class=bar></div><div class=feed>'+''.join(f'<div class=ord><em>✓</em><span>طلب جديد</span></div>' for _ in range(40))+'</div><span class=ring></span></div></div><div class=lr>'+''.join(f'<div class=st data-w={wt(s,(x+[None])[2])}><span>{e(x[0])}</span><strong class=ct>{e(x[1])}</strong></div>' for x in s['rows'])+'</div></div>'
     elif s['screen']=='num': body=f'<div class=num><strong class=st data-w=-1 dir=ltr>{e(s["big"])}</strong><span>{e(s["sub"])}</span></div>'
     elif s['screen']=='vs': body='<div class=vs>'+''.join(f'<div class=op data-w={wt(s,(x+[None])[1])}>{e(x[0])}</div>' for x in s['opts'])+'</div>'
     elif s['screen']=='bars': body='<div class=bars>'+''.join(f'<div><i data-h={h}></i><b>{e(t)}</b></div>' for t,h in s['bars'])+'</div>'
@@ -92,7 +102,7 @@ def scene(i,s):
     else: body=f'<div class=phone><div class=scr>{SC[s["screen"]]}<span class=ring></span></div></div>'
     n=f'<div class=n>{s["n"]}</div>' if s.get('n') else ''
     nt=f'<div class=note>{e(s["note"])}</div>' if s.get('note') else ''
-    return f'<section data-i={i}><div class=head>{n}<h1>{e(s["title"])}</h1></div>{body}{nt}</section>'
+    return f'<section data-i={i}{' data-nc' if s.get('nocount') else ''}><div class=head>{n}<h1>{e(s["title"])}</h1></div>{body}{nt}</section>'
 page=f'''<html dir=rtl lang=ar><meta charset=utf-8><style>{css}
 *{{box-sizing:border-box;margin:0}}body{{width:1080px;height:1920px;background:#14130f;color:#f5f1e6;overflow:hidden;position:relative;font:400 44px/1.5 Taj}}
 .top{{position:absolute;top:120px;right:90px;left:90px;display:flex;justify-content:space-between;align-items:center;font:700 34px Taj;color:#c9c2b0}}.top img{{height:84px}}
@@ -119,16 +129,25 @@ ol{{list-style:none;padding:0;position:absolute;top:610px;right:90px;left:90px;d
 .me1{{position:absolute;top:570px;right:190px;left:190px;height:850px;border-radius:64px;overflow:hidden;box-shadow:0 0 0 5px #c8a45c}}.me1 img{{width:100%;height:100%;object-fit:cover;object-position:50% 20%}}
 .rev{{position:absolute;top:600px;right:60px;left:60px}}.rev img{{display:block;width:100%}}.rc{{border-radius:30px}}.rz{{margin-top:44px;border:5px solid #c8a45c;border-radius:30px;overflow:hidden;background:#313131}}.srs{{display:flex;justify-content:center;gap:30px;margin-top:64px;direction:rtl}}.sr{{width:120px;fill:#c8a45c}}.sn .srs{{margin:-60px 0 40px}}
 .lg{{position:absolute;top:620px;right:90px;left:90px;display:grid;grid-template-columns:1fr 1fr;gap:36px}}.lg div{{height:330px;border-radius:44px;background:#f5f1e6;display:flex;align-items:center;justify-content:center;overflow:hidden}}.lg{{top:600px}}.lg div{{height:390px;background:#211f18}}.lg img{{width:100%;height:100%;object-fit:cover;object-position:50% 20%}}.lg div{{position:relative}}.lg b{{position:absolute;bottom:22px;right:22px;background:#14130f;color:#f5f1e6;border-radius:20px;padding:10px 26px 4px;font:700 42px/1.4 Taj}}.lg.wide{{grid-template-columns:1fr}}
+.coins{{position:absolute;top:580px;right:60px;left:60px;text-align:center}}.co{{display:inline-flex;align-items:center;justify-content:center;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ecd79a,#c8a45c 55%,#9a7a38);box-shadow:inset 0 0 0 9px #b08d48,0 10px 24px #0008;color:#4a3710;font:700 42px/1 Taj;padding-top:8px}}.sm .co{{width:118px;height:118px;font-size:34px}}.sm .ar{{font-size:64px}}.sm .cs{{gap:16px 24px;padding:0 90px}}.sm .cv{{margin-top:12px}}.sm .cv strong{{font-size:160px}}.c1{{display:flex;align-items:center;justify-content:center;gap:30px}}.c1 p{{font:700 56px Taj}}.ar{{font:700 84px/1.15 Taj;color:#c8a45c}}.cs{{display:flex;flex-wrap:wrap;justify-content:center;gap:20px}}.cv{{margin-top:26px}}.cv strong{{display:block;font:700 190px/1.1 Messiri;color:#c8a45c}}.cv span{{font:700 52px Taj}}
+.chart{{position:absolute;top:600px;right:90px;left:90px}}.chart svg{{width:100%;overflow:visible}}.bub{{position:absolute;background:#c8a45c;color:#14130f;border-radius:30px;padding:14px 30px 4px;font:700 84px/1.2 Messiri;transform:translate(-50%,-135%)}}.ax{{display:flex;flex-direction:row;justify-content:space-between;font:700 44px Taj;color:#c9c2b0;margin-top:14px;padding:0 20px}}
+.live .lp{{top:580px;left:90px;width:400px;height:770px}}.live .scr{{padding:40px 24px}}.feed{{position:relative;display:grid;gap:18px;will-change:transform}}.feed .ord{{height:118px;padding:20px;font-size:34px;gap:16px}}.feed em{{font:700 36px/64px Taj;text-align:center;color:#14130f;flex:none}}.lr{{position:absolute;top:640px;right:90px;width:440px;display:grid;gap:34px}}.lr div{{background:#211f18;border-radius:36px;padding:30px 36px}}.lr span{{display:block;font:700 46px Taj;color:#c9c2b0}}.lr strong{{font:700 104px/1.2 Messiri;color:#c8a45c}}
+.glow{{position:absolute;width:900px;height:900px;border-radius:50%;background:radial-gradient(circle,#c8a45c22,transparent 65%)}}
 .cta{{position:absolute;top:640px;right:90px;left:90px;display:grid;gap:44px}}.cta>div{{display:flex;align-items:center;gap:44px;background:#c8a45c;color:#14130f;border-radius:44px;padding:52px 56px}}.cta>div+div{{background:#211f18;color:#f5f1e6}}.cta svg{{width:130px;flex:none;fill:currentColor}}.cta p{{font:700 46px/1.4 Taj}}.cta b{{display:block;font:700 92px/1.25 Messiri}}
 .foot{{position:absolute;top:1590px;right:0;left:0;text-align:center;font:700 34px Taj;color:#b9ae94;letter-spacing:0}}
 .note{{position:absolute;top:1385px;right:90px;left:90px;text-align:center;font:400 32px Taj;color:#a79f8b}}
 .cap{{position:absolute;top:1450px;right:100px;left:100px;height:110px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 56px/1.35 Taj}}
-</style><div class=top><img src="{A}signature.webp"><span dir=ltr>@ammar.adv6</span></div><div class=prog><i></i></div>
+</style><div style="position:absolute;inset:0;overflow:hidden;contain:strict"><div class=glow></div></div><div class=top><img src="{A}signature.webp"><span dir=ltr>@ammar.adv6</span></div><div class=prog><i></i></div>
 {''.join(scene(i,s) for i,s in enumerate(spec))}<div class=cap></div><div class=foot dir=ltr>ammaradv.com &nbsp;|&nbsp; 0502209062</div>
 <script>const S={json.dumps(spec,ensure_ascii=False)},C={json.dumps(caps,ensure_ascii=False)},END={END};
 const cl=x=>Math.min(1,Math.max(0,x)),out=x=>1-Math.pow(1-cl(x),4),inn=x=>Math.pow(cl(x),4);
 const E=[...document.querySelectorAll('section')],cap=document.querySelector('.cap'),pg=document.querySelector('.prog i');
-const NP={json.dumps(sorted(NP))};window.seek=t=>{{pg.style.width=cl(t/END)*100+'%';
+const NP={json.dumps(sorted(NP))};
+const fm=(x,d)=>x.toLocaleString('en-US',{{minimumFractionDigits:d,maximumFractionDigits:d}});
+document.querySelectorAll('section:not([data-nc])').forEach(s=>s.querySelectorAll('.num strong,.rows strong,.bars b,.ct').forEach(m=>{{const x=m.textContent.match(/\\d[\\d,]*(\\.\\d+)?/);if(x){{m.dataset.full=m.textContent;m.classList.add('cnt');m.style.fontVariantNumeric='tabular-nums'}}}}));
+const count=(m,q)=>{{m.textContent=q>=1?m.dataset.full:m.dataset.full.replace(/\\d[\\d,]*(\\.\\d+)?/,x=>{{const d=(x.split('.')[1]||'').length;return fm(+x.replace(/,/g,'')*q,d)}})}};
+const gl=document.querySelector('.glow');
+window.seek=t=>{{gl.style.left=90+260*Math.sin(t/3.1)+'px';gl.style.top=520+300*Math.cos(t/2.3)+'px';pg.style.width=cl(t/END)*100+'%';
 E.forEach((el,i)=>{{const s=S[i],first=i===0,a=first?1:out((t-s.at)/.4),z=inn((t-s.to+.2)/.2),on=t>=s.at-.001&&t<s.to;el.style.opacity=on?a*(1-z):0;if(!on)return;
 const prev=S[i-1],same=prev&&!NP.includes(prev.screen)&&!NP.includes(s.screen);
 el.querySelector('.head').style.transform=`translateX(${{(1-a)*60}}px)`;
@@ -139,6 +158,10 @@ el.querySelectorAll('.st').forEach((m,j)=>{{const w=+m.dataset.w,q=(first&&w<=.1
 el.querySelectorAll('.sr').forEach((m,j)=>{{const q=out((t-s.at-.35-j*.14)/.4);m.style.opacity=q;m.style.transform=`scale(${{.3+.7*q}}) rotate(${{(1-q)*-40}}deg)`}});
 el.querySelectorAll('.me1 img').forEach(m=>{{m.style.transformOrigin='50% '+m.dataset.oy+'%';m.style.transform=`scale(${{+m.dataset.z*(1+.03*(t-s.at))}})`}});
 el.querySelectorAll('.rc').forEach(m=>{{m.style.transform=`translateY(${{(1-a)*90}}px) rotate(${{(1-a)*-3}}deg)`}});
+el.querySelectorAll('.cnt').forEach((m,j)=>{{const p=m.closest('.st'),w=p?+p.dataset.w:-1,t0=first&&w<=.1?.15:(w>=0?w-.1:s.at+.15+j*.12);count(m,t<t0?0:1-Math.pow(1-cl((t-t0)/1.3),3))}});
+el.querySelectorAll('.ck').forEach(m=>{{const j=+m.dataset.j,f=+m.dataset.f,q=out((t-s.at-.45-j*.13)/.35);m.style.opacity=q;m.style.clipPath=f<1?`inset(0 0 0 ${{(1-f)*100}}%)`:'';m.style.transform=`translateY(${{(1-q)*-120}}px) scale(${{.5+.5*q}})`}});
+el.querySelectorAll('.chart').forEach(m=>{{const P=m.querySelector('.ln'),L=P.getTotalLength(),x=cl((t-s.at-.3)/1.7),q=x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2,pt=P.getPointAtLength(L*q);P.style.strokeDasharray=L;P.style.strokeDashoffset=L*(1-q);m.querySelector('.ar2').style.opacity=.16*cl((x-.75)*4);const d=m.querySelector('.dt');d.setAttribute('cx',pt.x);d.setAttribute('cy',pt.y);const b=m.querySelector('.bub');b.textContent=fm(+b.dataset.a+(b.dataset.b-b.dataset.a)*q,1);b.style.left=pt.x+'px';b.style.top=pt.y+'px'}});
+el.querySelectorAll('.feed').forEach(m=>{{const q=1-Math.pow(1-cl((t-s.at)/Math.max(1.5,s.to-s.at-.3)),2);m.style.transform=`translateY(${{-136*(33)*(1-q)}}px)`}});
 el.querySelectorAll('.op').forEach(m=>{{const w=+m.dataset.w,o=w>=0&&t>=w-.1;m.style.background=o?'#c8a45c':'';m.style.color=o?'#14130f':'';m.style.borderColor=o?'#c8a45c':''}});
 el.querySelectorAll('.bars i').forEach(m=>m.style.height=out((t-s.at-.2)/.8)*m.dataset.h*.62+'%');
 el.querySelectorAll('li:not(.st)').forEach((m,j)=>{{const q=out((t-s.at-.15-j*.12)/.4);m.style.opacity=q;m.style.transform=`translateX(${{(1-q)*60}}px)`}})}});
